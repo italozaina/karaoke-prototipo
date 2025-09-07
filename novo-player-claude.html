@@ -270,71 +270,11 @@ class KaraokePlayer {
 
   async loadKaraoke() {
     try {
-      // Tentar carregar do arquivo enviado primeiro
-      let data;
-      try {
-        const fileContent = await window.fs.readFile('brilha_brilha_estrelinha.kar.json', { encoding: 'utf8' });
-        data = JSON.parse(fileContent);
-        console.log('Arquivo .kar.json carregado do upload!');
-      } catch (uploadError) {
-        // Fallback para dados inline se arquivo não encontrado
-        data = {
-          "audio": "Twinkle-twinkle-little-star-piano.mp3",
-          "blocks": [
-            {
-              "lines": [
-                [
-                  {"text": "BRI", "start": 0.84, "end": 1.2, "spaceAfter": false},
-                  {"text": "LHA", "start": 1.44, "end": 1.68, "spaceAfter": true},
-                  {"text": "BRI", "start": 2.01, "end": 2.27, "spaceAfter": false},
-                  {"text": "LHA", "start": 2.6, "end": 2.88, "spaceAfter": true},
-                  {"text": "ES", "start": 3.24, "end": 3.58, "spaceAfter": false},
-                  {"text": "TRE", "start": 3.93, "end": 4.26, "spaceAfter": false},
-                  {"text": "LI", "start": 4.54, "end": 4.78, "spaceAfter": false},
-                  {"text": "NHA", "start": 5.05, "end": 5.3, "spaceAfter": false}
-                ],
-                [
-                  {"text": "QUE", "start": 5.88, "end": 6.28, "spaceAfter": false},
-                  {"text": "RO", "start": 6.6, "end": 6.93, "spaceAfter": true},
-                  {"text": "VER", "start": 7.33, "end": 7.68, "spaceAfter": true},
-                  {"text": "VO", "start": 8.03, "end": 8.38, "spaceAfter": false},
-                  {"text": "CÊ", "start": 8.72, "end": 9.06, "spaceAfter": true},
-                  {"text": "BRI", "start": 9.41, "end": 9.76, "spaceAfter": false},
-                  {"text": "LHAR", "start": 10.1, "end": 10.43, "spaceAfter": false}
-                ]
-              ]
-            },
-            {
-              "lines": [
-                [
-                  {"text": "BRI", "start": 11.41, "end": 11.76, "spaceAfter": false},
-                  {"text": "LHA", "start": 12.11, "end": 12.49, "spaceAfter": true},
-                  {"text": "BRI", "start": 12.81, "end": 13.19, "spaceAfter": false},
-                  {"text": "LHA", "start": 13.49, "end": 13.88, "spaceAfter": true},
-                  {"text": "LÁ", "start": 14.17, "end": 14.56, "spaceAfter": true},
-                  {"text": "NO", "start": 14.86, "end": 15.24, "spaceAfter": true},
-                  {"text": "CÉU", "start": 15.56, "end": 15.96, "spaceAfter": false}
-                ],
-                [
-                  {"text": "BRI", "start": 16.92, "end": 17.4, "spaceAfter": false},
-                  {"text": "LHA", "start": 17.73, "end": 18.1, "spaceAfter": true},
-                  {"text": "BRI", "start": 18.42, "end": 18.79, "spaceAfter": false},
-                  {"text": "LHA", "start": 19.08, "end": 19.47, "spaceAfter": true},
-                  {"text": "LÁ", "start": 19.79, "end": 20.17, "spaceAfter": true},
-                  {"text": "NO", "start": 20.48, "end": 20.85, "spaceAfter": true},
-                  {"text": "MAR", "start": 21.16, "end": 21.53, "spaceAfter": false}
-                ]
-              ]
-            }
-          ]
-        };
-        console.log('Usando dados de exemplo (arquivo não encontrado no upload)');
-      }
+      const response = await fetch('brilha_brilha_estrelinha.kar.json');
+      const data = await response.json();
       
       this.karaokeData = data.blocks || data;
-      
-      // Para o áudio, vamos criar um tom simples para demonstração
-      this.createDemoAudio();
+      this.audio.src = data.audio || 'Twinkle-twinkle-little-star-piano.mp3';
       
       console.log('Karaokê carregado:', this.karaokeData.length, 'blocos');
     } catch (error) {
@@ -343,90 +283,6 @@ class KaraokePlayer {
     }
   }
 
-  createDemoAudio() {
-    // Criar um áudio de demonstração usando Web Audio API
-    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
-    const duration = 70; // duração em segundos baseada no .kar.json
-    const sampleRate = audioContext.sampleRate;
-    const frameCount = duration * sampleRate;
-    const arrayBuffer = audioContext.createBuffer(2, frameCount, sampleRate);
-    
-    // Gerar um tom simples
-    for (let channel = 0; channel < arrayBuffer.numberOfChannels; channel++) {
-      const channelData = arrayBuffer.getChannelData(channel);
-      for (let i = 0; i < frameCount; i++) {
-        const time = i / sampleRate;
-        // Melody simple para "Brilha Brilha Estrelinha"
-        const freq = this.getMelodyFrequency(time);
-        channelData[i] = Math.sin(2 * Math.PI * freq * time) * 0.1;
-      }
-    }
-    
-    // Converter para blob e URL
-    this.audioBufferToWav(arrayBuffer).then(blob => {
-      this.audio.src = URL.createObjectURL(blob);
-      console.log('Áudio de demonstração criado');
-    });
-  }
-
-  getMelodyFrequency(time) {
-    // Frequências aproximadas para "Brilha Brilha Estrelinha" em Dó maior
-    const notes = [
-      {start: 0, end: 5.5, freq: 261.63}, // C (Brilha brilha estrelinha)
-      {start: 5.5, end: 11, freq: 293.66}, // D (Quero ver você brilhar)
-      {start: 11, end: 22, freq: 329.63}, // E (Brilha brilha lá no céu / lá no mar)
-      {start: 22, end: 33, freq: 261.63}, // C (repetição)
-      {start: 33, end: 44, freq: 293.66}, // D (repetição)
-      {start: 44, end: 55, freq: 329.63}, // E (repetição)
-      {start: 55, end: 70, freq: 261.63}  // C (final)
-    ];
-    
-    for (let note of notes) {
-      if (time >= note.start && time < note.end) {
-        return note.freq;
-      }
-    }
-    return 261.63; // C por padrão
-  }
-
-  async audioBufferToWav(buffer) {
-    // Converter AudioBuffer para WAV blob
-    const length = buffer.length;
-    const arrayBuffer = new ArrayBuffer(44 + length * 2);
-    const view = new DataView(arrayBuffer);
-    
-    // WAV header
-    const writeString = (offset, string) => {
-      for (let i = 0; i < string.length; i++) {
-        view.setUint8(offset + i, string.charCodeAt(i));
-      }
-    };
-    
-    writeString(0, 'RIFF');
-    view.setUint32(4, 36 + length * 2, true);
-    writeString(8, 'WAVE');
-    writeString(12, 'fmt ');
-    view.setUint32(16, 16, true);
-    view.setUint16(20, 1, true);
-    view.setUint16(22, 1, true);
-    view.setUint32(24, buffer.sampleRate, true);
-    view.setUint32(28, buffer.sampleRate * 2, true);
-    view.setUint16(32, 2, true);
-    view.setUint16(34, 16, true);
-    writeString(36, 'data');
-    view.setUint32(40, length * 2, true);
-    
-    // Convert audio data
-    const channelData = buffer.getChannelData(0);
-    let offset = 44;
-    for (let i = 0; i < length; i++) {
-      const sample = Math.max(-1, Math.min(1, channelData[i]));
-      view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true);
-      offset += 2;
-    }
-    
-    return new Blob([arrayBuffer], { type: 'audio/wav' });
-  }
 
   togglePlayPause() {
     if (this.isPlaying) {
@@ -548,86 +404,111 @@ class KaraokePlayer {
   }
 
   render() {
-    // Limpar canvas
-    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    
-    const block = this.getCurrentBlock();
-    if (!block) {
-      this.drawWaiting();
-      return;
-    }
-
-    // Configurar fonte
-    this.ctx.font = `bold ${this.fontSize}px 'Segoe UI', sans-serif`;
-    this.ctx.textAlign = 'center';
-    this.ctx.textBaseline = 'middle';
-    this.ctx.strokeStyle = this.strokeColor;
-    this.ctx.lineWidth = 2;
-    this.ctx.shadowBlur = 0; // Reset shadow
-
-    const centerX = this.canvas.width / 2;
-    const startY = this.canvas.height / 2 - ((block.lines.length - 1) * this.lineHeight) / 2;
-
-    block.lines.forEach((line, lineIndex) => {
-      const y = startY + lineIndex * this.lineHeight;
+    try {
+      // Limpar canvas
+      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
       
-      // Calcular posições das sílabas com espaçamento correto
-      const syllableData = [];
-      let totalWidth = 0;
-      
-      // Primeira passada: calcular métricas
-      line.forEach(syllable => {
-        this.ctx.font = `bold ${this.fontSize}px 'Segoe UI', sans-serif`;
-        const metrics = this.ctx.measureText(syllable.text);
-        const width = metrics.width;
-        const spaceWidth = syllable.spaceAfter ? this.ctx.measureText(' ').width : 0;
+      const block = this.getCurrentBlock();
+      if (!block || !block.lines) {
+        this.drawWaiting();
+        return;
+      }
+
+      // Configurar fonte
+      this.ctx.font = `bold ${this.fontSize}px 'Segoe UI', sans-serif`;
+      this.ctx.textAlign = 'center';
+      this.ctx.textBaseline = 'middle';
+      this.ctx.strokeStyle = this.strokeColor;
+      this.ctx.lineWidth = 2;
+      this.ctx.shadowBlur = 0; // Reset shadow
+      this.ctx.shadowColor = 'transparent'; // Reset shadow color
+
+      const centerX = this.canvas.width / 2;
+      const startY = this.canvas.height / 2 - ((block.lines.length - 1) * this.lineHeight) / 2;
+
+      block.lines.forEach((line, lineIndex) => {
+        if (!line || line.length === 0) return;
         
-        syllableData.push({
-          syllable: syllable,
-          width: width,
-          spaceWidth: spaceWidth
+        const y = startY + lineIndex * this.lineHeight;
+        
+        // Calcular posições das sílabas com espaçamento correto
+        const syllableData = [];
+        let totalWidth = 0;
+        
+        // Primeira passada: calcular métricas
+        line.forEach(syllable => {
+          if (!syllable || !syllable.text) return;
+          
+          this.ctx.font = `bold ${this.fontSize}px 'Segoe UI', sans-serif`;
+          const metrics = this.ctx.measureText(syllable.text);
+          const width = metrics.width;
+          const spaceWidth = syllable.spaceAfter ? this.ctx.measureText(' ').width : 0;
+          
+          syllableData.push({
+            syllable: syllable,
+            width: width,
+            spaceWidth: spaceWidth
+          });
+          
+          totalWidth += width + spaceWidth;
         });
         
-        totalWidth += width + spaceWidth;
+        // Segunda passada: renderizar com posições corretas
+        let currentX = centerX - totalWidth / 2;
+        
+        syllableData.forEach(data => {
+          const syllable = data.syllable;
+          const x = currentX + data.width / 2;
+          
+          // Calcular progresso da sílaba com validação
+          let progress = 0;
+          if (syllable.start !== undefined && syllable.end !== undefined) {
+            if (this.currentTime >= syllable.start && this.currentTime <= syllable.end) {
+              progress = (this.currentTime - syllable.start) / (syllable.end - syllable.start);
+            } else if (this.currentTime > syllable.end) {
+              progress = 1;
+            }
+          }
+          
+          // Clampar progress entre 0 e 1
+          progress = Math.max(0, Math.min(1, progress));
+          
+          // Desenhar contorno primeiro
+          this.ctx.strokeText(syllable.text, x, y);
+          
+          // Aplicar efeito selecionado
+          try {
+            switch(this.currentEffect) {
+              case 'sweep':
+                this.renderSweepEffect(syllable, x, y, progress);
+                break;
+              case 'glow':
+                this.renderGlowEffect(syllable, x, y, progress);
+                break;
+              case 'typewriter':
+                this.renderTypewriterEffect(syllable, x, y, progress);
+                break;
+              case 'rainbow':
+                this.renderRainbowEffect(syllable, x, y, progress);
+                break;
+              default:
+                this.renderSweepEffect(syllable, x, y, progress);
+                break;
+            }
+          } catch (effectError) {
+            console.error('Effect render error:', effectError);
+            // Fallback to basic text
+            this.ctx.fillStyle = progress > 0 ? this.highlightColor : this.textColor;
+            this.ctx.fillText(syllable.text, x, y);
+          }
+          
+          currentX += data.width + data.spaceWidth;
+        });
       });
-      
-      // Segunda passada: renderizar com posições corretas
-      let currentX = centerX - totalWidth / 2;
-      
-      syllableData.forEach(data => {
-        const syllable = data.syllable;
-        const x = currentX + data.width / 2;
-        
-        // Calcular progresso da sílaba
-        let progress = 0;
-        if (this.currentTime >= syllable.start && this.currentTime <= syllable.end) {
-          progress = (this.currentTime - syllable.start) / (syllable.end - syllable.start);
-        } else if (this.currentTime > syllable.end) {
-          progress = 1;
-        }
-        
-        // Desenhar contorno primeiro
-        this.ctx.strokeText(syllable.text, x, y);
-        
-        // Aplicar efeito selecionado
-        switch(this.currentEffect) {
-          case 'sweep':
-            this.renderSweepEffect(syllable, x, y, progress);
-            break;
-          case 'glow':
-            this.renderGlowEffect(syllable, x, y, progress);
-            break;
-          case 'typewriter':
-            this.renderTypewriterEffect(syllable, x, y, progress);
-            break;
-          case 'rainbow':
-            this.renderRainbowEffect(syllable, x, y, progress);
-            break;
-        }
-        
-        currentX += data.width + data.spaceWidth;
-      });
-    });
+    } catch (error) {
+      console.error('Render error:', error);
+      this.drawError('Erro na renderização');
+    }
   }
 
   drawWaiting() {
