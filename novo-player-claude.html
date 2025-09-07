@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Karaokê Player - Nova Versão</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎤</text></svg>">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #000;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      overflow: hidden;
+      cursor: none;
+    }
+
+    #player-container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #background-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      background: linear-gradient(45deg, #1a1a2e, #16213e, #0f3460);
+      background-size: 400% 400%;
+      animation: gradientShift 8s ease infinite;
+    }
+
+    @keyframes gradientShift {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    #karaoke-canvas {
+      position: relative;
+      z-index: 2;
+      border-radius: 12px;
+      box-shadow: 0 0 50px rgba(255, 215, 0, 0.3);
+    }
+
+    #controls-overlay {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 3;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(10px);
+      border-radius: 25px;
+      padding: 15px 25px;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    #controls-overlay.visible {
+      opacity: 1;
+    }
+
+    .control-btn {
+      background: none;
+      border: 2px solid #ffd700;
+      color: #ffd700;
+      padding: 8px 15px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: bold;
+      transition: all 0.3s ease;
+    }
+
+    .control-btn:hover {
+      background: #ffd700;
+      color: #000;
+      transform: scale(1.05);
+    }
+
+    #progress-bar {
+      width: 200px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.3);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    #progress-fill {
+      height: 100%;
+      background: #ffd700;
+      width: 0%;
+      transition: width 0.1s linear;
+    }
+
+    #effect-selector {
+      background: rgba(0, 0, 0, 0.5);
+      border: 1px solid #ffd700;
+      color: #ffd700;
+      padding: 5px 10px;
+      border-radius: 15px;
+      font-size: 12px;
+    }
+
+    #time-display {
+      color: #ffd700;
+      font-size: 12px;
+      font-weight: bold;
+      min-width: 80px;
+    }
+
+    .mode-indicator {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      z-index: 3;
+      background: rgba(255, 215, 0, 0.9);
+      color: #000;
+      padding: 8px 15px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+<div id="player-container">
+  <div id="background-layer"></div>
+  <canvas id="karaoke-canvas"></canvas>
+  
+  <div class="mode-indicator">MODO FULLSCREEN</div>
+  
+  <div id="controls-overlay">
+    <button class="control-btn" id="play-pause">▶</button>
+    <div id="progress-bar">
+      <div id="progress-fill"></div>
+    </div>
+    <div id="time-display">0:00 / 0:00</div>
+    <select id="effect-selector">
+      <option value="sweep">Sweep</option>
+      <option value="glow">Glow Pulse</option>
+      <option value="typewriter">Typewriter</option>
+      <option value="rainbow">Rainbow</option>
+    </select>
+    <button class="control-btn" id="fullscreen">🎬</button>
+  </div>
+</div>
+
+<audio id="audio" preload="auto"></audio>
+
+<script>
+class KaraokePlayer {
+  constructor() {
+    this.canvas = document.getElementById('karaoke-canvas');
+    this.ctx = this.canvas.getContext('2d');
+    this.audio = document.getElementById('audio');
+    
+    // Estado do player
+    this.karaokeData = [];
+    this.currentBlock = 0;
+    this.currentTime = 0;
+    this.isPlaying = false;
+    this.currentEffect = 'sweep';
+    
+    // Configurações visuais
+    this.fontSize = 60;
+    this.lineHeight = 80;
+    this.textColor = '#ffffff';
+    this.highlightColor = '#ffd700';
+    this.strokeColor = '#000000';
+    
+    // Controles
+    this.controls = document.getElementById('controls-overlay');
+    this.playPauseBtn = document.getElementById('play-pause');
+    this.progressFill = document.getElementById('progress-fill');
+    this.timeDisplay = document.getElementById('time-display');
+    this.effectSelector = document.getElementById('effect-selector');
+    
+    this.init();
+  }
+
+  init() {
+    this.setupCanvas();
+    this.setupControls();
+    this.loadKaraoke();
+    this.startAnimationLoop();
+  }
+
+  setupCanvas() {
+    const container = this.canvas.parentElement;
+    this.canvas.width = window.innerWidth * 0.9;
+    this.canvas.height = window.innerHeight * 0.6;
+    this.canvas.style.maxWidth = '1200px';
+    this.canvas.style.maxHeight = '400px';
+    
+    // Ajustar tamanho responsivo
+    if (window.innerWidth < 768) {
+      this.fontSize = 40;
+      this.lineHeight = 60;
+    }
+
+    window.addEventListener('resize', () => {
+      this.setupCanvas();
+    });
+  }
+
+  setupControls() {
+    let controlsTimeout;
+    
+    // Mostrar controles no movimento do mouse
+    document.addEventListener('mousemove', () => {
+      document.body.style.cursor = 'default';
+      this.controls.classList.add('visible');
+      clearTimeout(controlsTimeout);
+      controlsTimeout = setTimeout(() => {
+        this.controls.classList.remove('visible');
+        document.body.style.cursor = 'none';
+      }, 3000);
+    });
+
+    // Controles
+    this.playPauseBtn.addEventListener('click', () => this.togglePlayPause());
+    this.effectSelector.addEventListener('change', (e) => {
+      this.currentEffect = e.target.value;
+    });
+
+    // Teclado
+    document.addEventListener('keydown', (e) => {
+      switch(e.code) {
+        case 'Space':
+          e.preventDefault();
+          this.togglePlayPause();
+          break;
+        case 'KeyF':
+          this.toggleFullscreen();
+          break;
+        case 'Escape':
+          if (document.fullscreenElement) {
+            document.exitFullscreen();
+          }
+          break;
+      }
+    });
+
+    // Audio events
+    this.audio.addEventListener('timeupdate', () => {
+      this.currentTime = this.audio.currentTime;
+      this.updateProgress();
+    });
+
+    this.audio.addEventListener('ended', () => {
+      this.currentBlock = 0;
+      this.isPlaying = false;
+      this.playPauseBtn.textContent = '▶';
+    });
+  }
+
+  async loadKaraoke() {
+    try {
+      // Tentar carregar do arquivo enviado primeiro
+      let data;
+      try {
+        const fileContent = await window.fs.readFile('brilha_brilha_estrelinha.kar.json', { encoding: 'utf8' });
+        data = JSON.parse(fileContent);
+        console.log('Arquivo .kar.json carregado do upload!');
+      } catch (uploadError) {
+        // Fallback para dados inline se arquivo não encontrado
+        data = {
+          "audio": "Twinkle-twinkle-little-star-piano.mp3",
+          "blocks": [
+            {
+              "lines": [
+                [
+                  {"text": "BRI", "start": 0.84, "end": 1.2, "spaceAfter": false},
+                  {"text": "LHA", "start": 1.44, "end": 1.68, "spaceAfter": true},
+                  {"text": "BRI", "start": 2.01, "end": 2.27, "spaceAfter": false},
+                  {"text": "LHA", "start": 2.6, "end": 2.88, "spaceAfter": true},
+                  {"text": "ES", "start": 3.24, "end": 3.58, "spaceAfter": false},
+                  {"text": "TRE", "start": 3.93, "end": 4.26, "spaceAfter": false},
+                  {"text": "LI", "start": 4.54, "end": 4.78, "spaceAfter": false},
+                  {"text": "NHA", "start": 5.05, "end": 5.3, "spaceAfter": false}
+                ],
+                [
+                  {"text": "QUE", "start": 5.88, "end": 6.28, "spaceAfter": false},
+                  {"text": "RO", "start": 6.6, "end": 6.93, "spaceAfter": true},
+                  {"text": "VER", "start": 7.33, "end": 7.68, "spaceAfter": true},
+                  {"text": "VO", "start": 8.03, "end": 8.38, "spaceAfter": false},
+                  {"text": "CÊ", "start": 8.72, "end": 9.06, "spaceAfter": true},
+                  {"text": "BRI", "start": 9.41, "end": 9.76, "spaceAfter": false},
+                  {"text": "LHAR", "start": 10.1, "end": 10.43, "spaceAfter": false}
+                ]
+              ]
+            },
+            {
+              "lines": [
+                [
+                  {"text": "BRI", "start": 11.41, "end": 11.76, "spaceAfter": false},
+                  {"text": "LHA", "start": 12.11, "end": 12.49, "spaceAfter": true},
+                  {"text": "BRI", "start": 12.81, "end": 13.19, "spaceAfter": false},
+                  {"text": "LHA", "start": 13.49, "end": 13.88, "spaceAfter": true},
+                  {"text": "LÁ", "start": 14.17, "end": 14.56, "spaceAfter": true},
+                  {"text": "NO", "start": 14.86, "end": 15.24, "spaceAfter": true},
+                  {"text": "CÉU", "start": 15.56, "end": 15.96, "spaceAfter": false}
+                ],
+                [
+                  {"text": "BRI", "start": 16.92, "end": 17.4, "spaceAfter": false},
+                  {"text": "LHA", "start": 17.73, "end": 18.1, "spaceAfter": true},
+                  {"text": "BRI", "start": 18.42, "end": 18.79, "spaceAfter": false},
+                  {"text": "LHA", "start": 19.08, "end": 19.47, "spaceAfter": true},
+                  {"text": "LÁ", "start": 19.79, "end": 20.17, "spaceAfter": true},
+                  {"text": "NO", "start": 20.48, "end": 20.85, "spaceAfter": true},
+                  {"text": "MAR", "start": 21.16, "end": 21.53, "spaceAfter": false}
+                ]
+              ]
+            }
+          ]
+        };
+        console.log('Usando dados de exemplo (arquivo não encontrado no upload)');
+      }
+      
+      this.karaokeData = data.blocks || data;
+      
+      // Para o áudio, vamos criar um tom simples para demonstração
+      this.createDemoAudio();
+      
+      console.log('Karaokê carregado:', this.karaokeData.length, 'blocos');
+    } catch (error) {
+      console.error('Erro ao carregar karaokê:', error);
+      this.drawError('Erro ao carregar arquivo .kar.json');
+    }
+  }
+
+  createDemoAudio() {
+    // Criar um áudio de demonstração usando Web Audio API
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    const duration = 70; // duração em segundos baseada no .kar.json
+    const sampleRate = audioContext.sampleRate;
+    const frameCount = duration * sampleRate;
+    const arrayBuffer = audioContext.createBuffer(2, frameCount, sampleRate);
+    
+    // Gerar um tom simples
+    for (let channel = 0; channel < arrayBuffer.numberOfChannels; channel++) {
+      const channelData = arrayBuffer.getChannelData(channel);
+      for (let i = 0; i < frameCount; i++) {
+        const time = i / sampleRate;
+        // Melody simple para "Brilha Brilha Estrelinha"
+        const freq = this.getMelodyFrequency(time);
+        channelData[i] = Math.sin(2 * Math.PI * freq * time) * 0.1;
+      }
+    }
+    
+    // Converter para blob e URL
+    this.audioBufferToWav(arrayBuffer).then(blob => {
+      this.audio.src = URL.createObjectURL(blob);
+      console.log('Áudio de demonstração criado');
+    });
+  }
+
+  getMelodyFrequency(time) {
+    // Frequências aproximadas para "Brilha Brilha Estrelinha" em Dó maior
+    const notes = [
+      {start: 0, end: 5.5, freq: 261.63}, // C (Brilha brilha estrelinha)
+      {start: 5.5, end: 11, freq: 293.66}, // D (Quero ver você brilhar)
+      {start: 11, end: 22, freq: 329.63}, // E (Brilha brilha lá no céu / lá no mar)
+      {start: 22, end: 33, freq: 261.63}, // C (repetição)
+      {start: 33, end: 44, freq: 293.66}, // D (repetição)
+      {start: 44, end: 55, freq: 329.63}, // E (repetição)
+      {start: 55, end: 70, freq: 261.63}  // C (final)
+    ];
+    
+    for (let note of notes) {
+      if (time >= note.start && time < note.end) {
+        return note.freq;
+      }
+    }
+    return 261.63; // C por padrão
+  }
+
+  async audioBufferToWav(buffer) {
+    // Converter AudioBuffer para WAV blob
+    const length = buffer.length;
+    const arrayBuffer = new ArrayBuffer(44 + length * 2);
+    const view = new DataView(arrayBuffer);
+    
+    // WAV header
+    const writeString = (offset, string) => {
+      for (let i = 0; i < string.length; i++) {
+        view.setUint8(offset + i, string.charCodeAt(i));
+      }
+    };
+    
+    writeString(0, 'RIFF');
+    view.setUint32(4, 36 + length * 2, true);
+    writeString(8, 'WAVE');
+    writeString(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, buffer.sampleRate, true);
+    view.setUint32(28, buffer.sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeString(36, 'data');
+    view.setUint32(40, length * 2, true);
+    
+    // Convert audio data
+    const channelData = buffer.getChannelData(0);
+    let offset = 44;
+    for (let i = 0; i < length; i++) {
+      const sample = Math.max(-1, Math.min(1, channelData[i]));
+      view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true);
+      offset += 2;
+    }
+    
+    return new Blob([arrayBuffer], { type: 'audio/wav' });
+  }
+
+  togglePlayPause() {
+    if (this.isPlaying) {
+      this.audio.pause();
+      this.isPlaying = false;
+      this.playPauseBtn.textContent = '▶';
+    } else {
+      this.audio.play();
+      this.isPlaying = true;
+      this.playPauseBtn.textContent = '⏸';
+    }
+  }
+
+  toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen();
+    } else {
+      document.exitFullscreen();
+    }
+  }
+
+  updateProgress() {
+    if (this.audio.duration) {
+      const progress = (this.audio.currentTime / this.audio.duration) * 100;
+      this.progressFill.style.width = progress + '%';
+      
+      const current = this.formatTime(this.audio.currentTime);
+      const total = this.formatTime(this.audio.duration);
+      this.timeDisplay.textContent = `${current} / ${total}`;
+    }
+  }
+
+  formatTime(seconds) {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  }
+
+  getCurrentBlock() {
+    if (!this.karaokeData[this.currentBlock]) return null;
+    
+    // Verifica se deve avançar para próximo bloco
+    const block = this.karaokeData[this.currentBlock];
+    const lastLine = block.lines[block.lines.length - 1];
+    const lastSyllable = lastLine[lastLine.length - 1];
+    
+    if (this.currentTime > lastSyllable.end && this.currentBlock < this.karaokeData.length - 1) {
+      this.currentBlock++;
+    }
+    
+    return this.karaokeData[this.currentBlock];
+  }
+
+  // Efeitos de renderização
+  renderSweepEffect(syllable, x, y, progress) {
+    const text = syllable.text;
+    const metrics = this.ctx.measureText(text);
+    const width = metrics.width;
+    
+    // Texto base
+    this.ctx.fillStyle = this.textColor;
+    this.ctx.fillText(text, x, y);
+    
+    // Clip para o highlight
+    this.ctx.save();
+    this.ctx.beginPath();
+    this.ctx.rect(x, y - this.fontSize, width * progress, this.fontSize + 10);
+    this.ctx.clip();
+    
+    // Texto highlight
+    this.ctx.fillStyle = this.highlightColor;
+    this.ctx.shadowColor = this.highlightColor;
+    this.ctx.shadowBlur = 10;
+    this.ctx.fillText(text, x, y);
+    
+    this.ctx.restore();
+  }
+
+  renderGlowEffect(syllable, x, y, progress) {
+    const text = syllable.text;
+    
+    if (progress > 0) {
+      // Efeito glow pulsante
+      const glowIntensity = Math.sin(Date.now() * 0.01) * 0.3 + 0.7;
+      this.ctx.fillStyle = this.highlightColor;
+      this.ctx.shadowColor = this.highlightColor;
+      this.ctx.shadowBlur = 20 * progress * glowIntensity;
+      this.ctx.fillText(text, x, y);
+      this.ctx.shadowBlur = 0;
+    } else {
+      this.ctx.fillStyle = this.textColor;
+      this.ctx.fillText(text, x, y);
+    }
+  }
+
+  renderTypewriterEffect(syllable, x, y, progress) {
+    const text = syllable.text;
+    const visibleLength = Math.floor(text.length * progress);
+    const visibleText = text.substring(0, visibleLength);
+    
+    this.ctx.fillStyle = progress > 0 ? this.highlightColor : this.textColor;
+    this.ctx.fillText(visibleText, x, y);
+  }
+
+  renderRainbowEffect(syllable, x, y, progress) {
+    const text = syllable.text;
+    
+    if (progress > 0) {
+      const hue = (Date.now() * 0.1 + x * 0.1) % 360;
+      this.ctx.fillStyle = `hsl(${hue}, 80%, 60%)`;
+      this.ctx.shadowColor = `hsl(${hue}, 80%, 60%)`;
+      this.ctx.shadowBlur = 15;
+    } else {
+      this.ctx.fillStyle = this.textColor;
+    }
+    
+    this.ctx.fillText(text, x, y);
+    this.ctx.shadowBlur = 0;
+  }
+
+  render() {
+    // Limpar canvas
+    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    
+    const block = this.getCurrentBlock();
+    if (!block) {
+      this.drawWaiting();
+      return;
+    }
+
+    // Configurar fonte
+    this.ctx.font = `bold ${this.fontSize}px 'Segoe UI', sans-serif`;
+    this.ctx.textAlign = 'center';
+    this.ctx.textBaseline = 'middle';
+    this.ctx.strokeStyle = this.strokeColor;
+    this.ctx.lineWidth = 2;
+    this.ctx.shadowBlur = 0; // Reset shadow
+
+    const centerX = this.canvas.width / 2;
+    const startY = this.canvas.height / 2 - ((block.lines.length - 1) * this.lineHeight) / 2;
+
+    block.lines.forEach((line, lineIndex) => {
+      const y = startY + lineIndex * this.lineHeight;
+      
+      // Calcular posições das sílabas com espaçamento correto
+      const syllableData = [];
+      let totalWidth = 0;
+      
+      // Primeira passada: calcular métricas
+      line.forEach(syllable => {
+        this.ctx.font = `bold ${this.fontSize}px 'Segoe UI', sans-serif`;
+        const metrics = this.ctx.measureText(syllable.text);
+        const width = metrics.width;
+        const spaceWidth = syllable.spaceAfter ? this.ctx.measureText(' ').width : 0;
+        
+        syllableData.push({
+          syllable: syllable,
+          width: width,
+          spaceWidth: spaceWidth
+        });
+        
+        totalWidth += width + spaceWidth;
+      });
+      
+      // Segunda passada: renderizar com posições corretas
+      let currentX = centerX - totalWidth / 2;
+      
+      syllableData.forEach(data => {
+        const syllable = data.syllable;
+        const x = currentX + data.width / 2;
+        
+        // Calcular progresso da sílaba
+        let progress = 0;
+        if (this.currentTime >= syllable.start && this.currentTime <= syllable.end) {
+          progress = (this.currentTime - syllable.start) / (syllable.end - syllable.start);
+        } else if (this.currentTime > syllable.end) {
+          progress = 1;
+        }
+        
+        // Desenhar contorno primeiro
+        this.ctx.strokeText(syllable.text, x, y);
+        
+        // Aplicar efeito selecionado
+        switch(this.currentEffect) {
+          case 'sweep':
+            this.renderSweepEffect(syllable, x, y, progress);
+            break;
+          case 'glow':
+            this.renderGlowEffect(syllable, x, y, progress);
+            break;
+          case 'typewriter':
+            this.renderTypewriterEffect(syllable, x, y, progress);
+            break;
+          case 'rainbow':
+            this.renderRainbowEffect(syllable, x, y, progress);
+            break;
+        }
+        
+        currentX += data.width + data.spaceWidth;
+      });
+    });
+  }
+
+  drawWaiting() {
+    this.ctx.font = `${this.fontSize * 0.8}px 'Segoe UI', sans-serif`;
+    this.ctx.fillStyle = this.textColor;
+    this.ctx.textAlign = 'center';
+    this.ctx.textBaseline = 'middle';
+    this.ctx.fillText('Carregando karaokê...', this.canvas.width / 2, this.canvas.height / 2);
+  }
+
+  drawError(message) {
+    this.ctx.font = `${this.fontSize * 0.6}px 'Segoe UI', sans-serif`;
+    this.ctx.fillStyle = '#ff6b6b';
+    this.ctx.textAlign = 'center';
+    this.ctx.textBaseline = 'middle';
+    this.ctx.fillText(message, this.canvas.width / 2, this.canvas.height / 2);
+  }
+
+  startAnimationLoop() {
+    const animate = () => {
+      this.render();
+      requestAnimationFrame(animate);
+    };
+    animate();
+  }
+}
+
+// Inicializar player quando página carregar
+window.addEventListener('load', () => {
+  new KaraokePlayer();
+});
+</script>
+
+</body>
+</html>
