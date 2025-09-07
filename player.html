@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<title>Karaokê com efeito estilo Aegisub</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎤</text></svg>">
+<style>
+  body {
+    background: #121212;
+    color: #eee;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    padding: 30px;
+    text-align: center;
+  }
+  audio {
+    margin-bottom: 20px;
+    width: 100%;
+    max-width: 600px;
+  }
+  #karaoke-container {
+    max-width: 800px;
+    margin: 0 auto;
+    font-size: 3em;
+    user-select: none;
+    line-height: 1.3;
+  }
+  .karaoke-line {
+    white-space: nowrap;
+    margin: 0.5em 0;
+  }
+  .syllable {
+    position: relative;
+    display: inline-block;
+    color: #555; /* texto base cinza escuro */
+    font-weight: 600;
+    -webkit-text-stroke: 0.6px #ffd700; /* contorno amarelo */
+    text-stroke: 0.6px #ffd700;
+    filter: drop-shadow(0 0 2px rgba(255,215,0,0.5)); /* glow leve no contorno */
+  }
+  .syllable.space-after {
+    margin-right: 0.25em; /* espaço entre palavras */
+  }
+
+  .highlight {
+    position: absolute;
+    top: 0; left: 0;
+    height: 100%;
+    color: #ffd700;
+    font-weight: 700;
+    -webkit-text-stroke: 0.8px #fff7b7;
+    text-stroke: 0.8px #fff7b7;
+    filter: drop-shadow(0 0 4px rgba(255,215,0,0.9));
+    /* overflow: hidden; */
+
+    clip-path: inset(0 100% 0 0); /* completamente oculto inicialmente */
+    -webkit-clip-path: inset(0 100% 0 0);
+    /* Para smooth clipping */
+    transition: clip-path 0.1s linear;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+<h1>🎤 Karaokê estilo Aegisub</h1>
+<audio id="audio" controls></audio>
+<div id="karaoke-container"></div>
+
+<script src="gsap.min.js"></script>
+<script>
+  const audio = document.getElementById('audio');
+  const container = document.getElementById('karaoke-container');
+
+  let karaokeData = [];
+  let currentBlock = 0;
+  let tweens = [];
+
+  async function loadKaraoke() {
+    try {
+      const response = await fetch('brilha_brilha_estrelinha.kar.json');
+      const data = await response.json();
+
+      if (data.blocks && data.audio) {
+        karaokeData = data.blocks;
+        audio.src = data.audio;
+      } else if (Array.isArray(data)) {
+        karaokeData = data;
+        if (data[0]?.audio) audio.src = data[0].audio;
+      } else {
+        throw new Error("Formato de .kar.json inválido");
+      }
+
+      renderBlock(currentBlock);
+    } catch (e) {
+      console.error('Erro ao carregar JSON:', e);
+      container.innerHTML = '<p>Erro ao carregar arquivo .kar.json</p>';
+    }
+  }
+
+  function renderBlock(index) {
+    container.innerHTML = '';
+
+    tweens.forEach(t => t.tween.kill());
+    tweens = [];
+
+    if (!karaokeData[index]) return;
+
+    karaokeData[index].lines.forEach(line => {
+      const div = document.createElement('div');
+      div.className = 'karaoke-line';
+
+      line.forEach(syllable => {
+        const span = document.createElement('span');
+        span.classList.add('syllable');
+        if (syllable.spaceAfter) span.classList.add('space-after');
+        span.textContent = syllable.text;
+        span.dataset.start = syllable.start;
+        span.dataset.end = syllable.end;
+
+        // Highlight overlay
+        const highlight = document.createElement('span');
+        highlight.className = 'highlight';
+        highlight.textContent = syllable.text;
+
+        span.appendChild(highlight);
+        div.appendChild(span);
+
+        const duration = syllable.end - syllable.start;
+
+        // Tween animando o clip-path da highlight
+        const tween = gsap.fromTo(highlight,
+          { clipPath: 'inset(0 100% 0 0)' },
+          { clipPath: 'inset(0 0% 0 0)', duration: duration, ease: 'linear', paused: true }
+        );
+
+        tweens.push({ tween, start: syllable.start, end: syllable.end });
+      });
+
+      container.appendChild(div);
+    });
+  }
+
+  audio.addEventListener('timeupdate', () => {
+    const time = audio.currentTime;
+
+    tweens.forEach(({ tween, start, end }) => {
+      if (time < start) {
+        tween.pause(0);
+      } else if (time >= end) {
+        tween.pause(1);
+      } else {
+        const progress = (time - start) / (end - start);
+        tween.progress(progress).pause();
+      }
+    });
+
+    // Avança para próximo bloco automaticamente
+    const lastLine = karaokeData[currentBlock]?.lines.slice(-1)[0];
+    if (lastLine) {
+      const lastSyll = lastLine.slice(-1)[0];
+      if (time > lastSyll.end && currentBlock < karaokeData.length - 1) {
+        currentBlock++;
+        renderBlock(currentBlock);
+      }
+    }
+  });
+
+  audio.addEventListener('ended', () => {
+    currentBlock = 0;
+    renderBlock(currentBlock);
+  });
+
+  loadKaraoke();
+</script>
+
+</body>
+</html>

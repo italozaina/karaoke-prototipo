@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Editor Karaokê .kar.json</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎤</text></svg>">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #111;
+      color: #eee;
+      padding: 20px;
+      display: flex;
+      gap: 30px;
+    }
+    .editor, .export {
+      flex: 1;
+    }
+    textarea {
+      width: 100%;
+      height: 120px;
+      font-size: 16px;
+      margin-bottom: 10px;
+      resize: vertical;
+    }
+    #lyricsDisplay {
+      font-size: 2em;
+      line-height: 1.4em;
+      height: 140px;
+      overflow: hidden;
+      margin-bottom: 20px;
+      user-select: none;
+    }
+    .line {
+      margin: 10px 0;
+      white-space: nowrap;
+    }
+    .syllable {
+      margin: 0 5px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #333;
+      display: inline-block;
+      cursor: default;
+      transition: background 0.3s;
+    }
+    .highlight {
+      background: #ff0;
+      color: #000;
+      font-weight: bold;
+    }
+    .highlight.syncing {
+      background: #0f0;
+      color: #000;
+    }
+    button {
+      font-size: 16px;
+      padding: 8px 16px;
+      margin-right: 10px;
+    }
+    #status {
+      margin-top: 10px;
+    }
+    #jsonOutput {
+      background: #222;
+      color: #0f0;
+      padding: 10px;
+      white-space: pre-wrap;
+      font-size: 12px;
+      max-height: 500px;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+
+<div class="editor">
+  <h1>🎤 Editor Karaokê</h1>
+
+  <textarea id="inputLyrics" placeholder="Cole a letra da música aqui (Ctrl+V)"></textarea><br/>
+  <button id="prepareBtn">Preparar Letra</button>
+  <button id="playPauseBtn">▶️ Play/Pause (P)</button>
+  <button id="downloadJsonBtn">⬇️ Baixar .kar.json</button>
+
+  <div id="lyricsDisplay"></div>
+  <div id="status">Use barra de espaço para sincronizar sílabas</div>
+
+  <audio id="audio" src="Twinkle-twinkle-little-star-piano.mp3"></audio>
+</div>
+
+<div class="export">
+  <h2>📝 JSON de Tempos (.kar.json)</h2>
+  <div id="jsonOutput">Ainda não sincronizado.</div>
+</div>
+
+<script type="module">
+import separarSilabas from './separador.js';
+
+let blocks = [];
+let timingBlocks = [];
+let currentBlockIndex = 0;
+let currentSyllableIndex = 0;
+let isPlaying = false;
+let syllableStartTime = null;
+
+const inputLyrics = document.getElementById('inputLyrics');
+const prepareBtn = document.getElementById('prepareBtn');
+const playPauseBtn = document.getElementById('playPauseBtn');
+const lyricsDisplay = document.getElementById('lyricsDisplay');
+const status = document.getElementById('status');
+const audio = document.getElementById('audio');
+const jsonOutput = document.getElementById('jsonOutput');
+const downloadJsonBtn = document.getElementById('downloadJsonBtn');
+
+function getSilabas(palavra) {
+  const separado = separarSilabas(palavra, { sylSep: '|' });
+  if (typeof separado === 'string') {
+    return separado.split('|');
+  }
+  if (Array.isArray(separado)) return separado;
+  return [palavra]; // fallback
+}
+
+function prepararBlocos(text) {
+  const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+  let blocos = [];
+  for (let i = 0; i < lines.length; i += 2) {
+    let bloco = [];
+    for (let j = 0; j < 2; j++) {
+      if (lines[i + j]) {
+        const palavras = lines[i + j].split(' ').filter(p => p.length > 0);
+        let linhaSyllables = [];
+        palavras.forEach((p, pIndex) => {
+          const silabas = getSilabas(p);
+          silabas.forEach((s, sIndex) => {
+            linhaSyllables.push({
+              text: s,
+              spaceAfter: sIndex === silabas.length - 1 && pIndex !== palavras.length - 1
+            });
+          });
+        });
+        bloco.push(linhaSyllables);
+      } else {
+        bloco.push([]);
+      }
+    }
+    blocos.push(bloco);
+  }
+  return blocos;
+}
+
+function renderBlock() {
+  lyricsDisplay.innerHTML = "";
+  if (blocks.length === 0) {
+    lyricsDisplay.textContent = "Nenhuma letra preparada";
+    return;
+  }
+  const bloco = blocks[currentBlockIndex];
+  bloco.forEach((linha, linhaIdx) => {
+    const div = document.createElement('div');
+    div.classList.add('line');
+    linha.forEach((silaba, idx) => {
+      const span = document.createElement('span');
+      span.textContent = silaba.text + (silaba.spaceAfter ? ' ' : '');
+      span.classList.add('syllable');
+
+      let globalIdx = 0;
+      for (let l = 0; l < linhaIdx; l++) {
+        globalIdx += bloco[l].length;
+      }
+      globalIdx += idx;
+
+      if (globalIdx === currentSyllableIndex) {
+        span.classList.add('highlight');
+        if (syllableStartTime !== null) {
+          span.classList.add('syncing');
+        }
+      }
+
+      div.appendChild(span);
+    });
+    lyricsDisplay.appendChild(div);
+  });
+}
+
+function togglePlayPause() {
+  if (isPlaying) {
+    audio.pause();
+    isPlaying = false;
+    playPauseBtn.textContent = "▶️ Play/Pause (P)";
+  } else {
+    audio.play();
+    isPlaying = true;
+    playPauseBtn.textContent = "⏸ Pause (P)";
+  }
+}
+
+prepareBtn.onclick = () => {
+  blocks = prepararBlocos(inputLyrics.value);
+  currentBlockIndex = 0;
+  currentSyllableIndex = 0;
+  syllableStartTime = null;
+
+  timingBlocks = blocks.map(bloco => ({
+    lines: bloco.map(() => [])
+  }));
+
+  renderBlock();
+  jsonOutput.textContent = "Aguardando sincronização...";
+  status.textContent = "Letra preparada. Use 'P' para tocar e barra de espaço para marcar sílabas.";
+};
+
+playPauseBtn.onclick = togglePlayPause;
+
+window.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'TEXTAREA') return;
+
+  if (e.code === 'KeyP') {
+    togglePlayPause();
+  } else if (e.code === 'Space') {
+    e.preventDefault();
+    if (!isPlaying) return;
+
+    if (syllableStartTime === null) {
+      syllableStartTime = audio.currentTime;
+      renderBlock(); // mostra que está em sincronia
+    }
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'Space' && isPlaying && syllableStartTime !== null) {
+    e.preventDefault();
+
+    const syllableEndTime = audio.currentTime;
+    const bloco = blocks[currentBlockIndex];
+
+    let count = 0;
+    for (let i = 0; i < bloco.length; i++) {
+      for (let j = 0; j < bloco[i].length; j++) {
+        if (count === currentSyllableIndex) {
+          const s = bloco[i][j];
+          timingBlocks[currentBlockIndex].lines[i].push({
+            text: s.text,
+            start: parseFloat(syllableStartTime.toFixed(2)),
+            end: parseFloat(syllableEndTime.toFixed(2)),
+            spaceAfter: s.spaceAfter
+          });
+        }
+        count++;
+      }
+    }
+
+    syllableStartTime = null;
+    currentSyllableIndex++;
+
+    jsonOutput.textContent = JSON.stringify({
+      audio: audio.src.split('/').pop(),
+      blocks: timingBlocks
+    }, null, 2);
+
+    // Verifica fim do bloco
+    const totalSyllables = bloco.reduce((acc, linha) => acc + linha.length, 0);
+    if (currentSyllableIndex >= totalSyllables) {
+      currentSyllableIndex = 0;
+      currentBlockIndex++;
+      if (currentBlockIndex >= blocks.length) {
+        currentBlockIndex = 0;
+        audio.pause();
+        isPlaying = false;
+        playPauseBtn.textContent = "▶️ Play/Pause (P)";
+        status.textContent = "Música terminou. Pressione Play para reiniciar.";
+      }
+    }
+
+    renderBlock();
+  }
+});
+
+downloadJsonBtn.onclick = () => {
+  const karaokeData = {
+    audio: audio.src.split('/').pop(),
+    blocks: timingBlocks
+  };
+
+  const blob = new Blob([JSON.stringify(karaokeData, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'karaoke.kar.json';
+  a.click();
+  URL.revokeObjectURL(url);
+};
+</script>
+
+</body>
+</html>

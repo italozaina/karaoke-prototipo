@@ -1,0 +1,581 @@
+{
+  "audio": "Twinkle-twinkle-little-star-piano.mp3",
+  "blocks": [
+    {
+      "lines": [
+        [
+          {
+            "text": "BRI",
+            "start": 0.84,
+            "end": 1.2,
+            "spaceAfter": false
+          },
+          {
+            "text": "LHA",
+            "start": 1.44,
+            "end": 1.68,
+            "spaceAfter": true
+          },
+          {
+            "text": "BRI",
+            "start": 2.01,
+            "end": 2.27,
+            "spaceAfter": false
+          },
+          {
+            "text": "LHA",
+            "start": 2.6,
+            "end": 2.88,
+            "spaceAfter": true
+          },
+          {
+            "text": "ES",
+            "start": 3.24,
+            "end": 3.58,
+            "spaceAfter": false
+          },
+          {
+            "text": "TRE",
+            "start": 3.93,
+            "end": 4.26,
+            "spaceAfter": false
+          },
+          {
+            "text": "LI",
+            "start": 4.54,
+            "end": 4.78,
+            "spaceAfter": false
+          },
+          {
+            "text": "NHA",
+            "start": 5.05,
+            "end": 5.3,
+            "spaceAfter": false
+          }
+        ],
+        [
+          {
+            "text": "QUE",
+            "start": 5.88,
+            "end": 6.28,
+            "spaceAfter": false
+          },
+          {
+            "text": "RO",
+            "start": 6.6,
+            "end": 6.93,
+            "spaceAfter": true
+          },
+          {
+            "text": "VER",
+            "start": 7.33,
+            "end": 7.68,
+            "spaceAfter": true
+          },
+          {
+            "text": "VO",
+            "start": 8.03,
+            "end": 8.38,
+            "spaceAfter": false
+          },
+          {
+            "text": "CÊ",
+            "start": 8.72,
+            "end": 9.06,
+            "spaceAfter": true
+          },
+          {
+            "text": "BRI",
+            "start": 9.41,
+            "end": 9.76,
+            "spaceAfter": false
+          },
+          {
+            "text": "LHAR",
+            "start": 10.1,
+            "end": 10.43,
+            "spaceAfter": false
+          }
+        ]
+      ]
+    },
+    {
+      "lines": [
+        [
+          {
+            "text": "BRI",
+            "start": 11.41,
+            "end": 11.76,
+            "spaceAfter": false
+          },
+          {
+            "text": "LHA",
+            "start": 12.11,
+            "end": 12.49,
+            "spaceAfter": true
+          },
+          {
+            "text": "BRI",
+            "start": 12.81,
+            "end": 13.19,
+            "spaceAfter": false
+          },
+          {
+            "text": "LHA",
+            "start": 13.49,
+            "end": 13.88,
+            "spaceAfter": true
+          },
+          {
+            "text": "LÁ",
+            "start": 14.17,
+            "end": 14.56,
+            "spaceAfter": true
+          },
+          {
+            "text": "NO",
+            "start": 14.86,
+            "end": 15.24,
+            "spaceAfter": true
+          },
+          {
+            "text": "CÉU",
+            "start": 15.56,
+            "end": 15.96,
+            "spaceAfter": false
+          }
+        ],
+        [
+          {
+            "text": "BRI",
+            "start": 16.92,
+            "end": 17.4,
+            "spaceAfter": false
+          },
+          {
+            "text": "LHA",
+            "start": 17.73,
+            "end": 18.1,
+            "spaceAfter": true
+          },
+          {
+            "text": "BRI",
+            "start": 18.42,
+            "end": 18.79,
+            "spaceAfter": false
+          },
+          {
+            "text": "LHA",
+            "start": 19.08,
+            "end": 19.47,
+            "spaceAfter": true
+          },
+          {
+            "text": "LÁ",
+            "start": 19.79,
+            "end": 20.17,
+            "spaceAfter": true
+          },
+          {
+            "text": "NO",
+            "start": 20.48,
+            "end": 20.85,
+            "spaceAfter": true
+          },
+          {
+            "text": "MAR",
+            "start": 21.16,
+            "end": 21.53,
+            "spaceAfter": false
+          }
+        ]
+      ]
+    },
+    {
+      "lines": [
+        [
+          {
+            "text": "BRI",
+            "start": 22.43,
+            "end": 22.86,
+            "spaceAfter": false
+          },
+          {
+            "text": "LHA",
+            "start": 23.18,
+            "end": 23.56,
+            "spaceAfter": true
+          },
+          {
+            "text": "BRI",
+            "start": 23.89,
+            "end": 24.28,
+            "spaceAfter": false
+          },
+          {
+            "text": "LHA",
+            "start": 24.58,
+            "end": 24.93,
+            "spaceAfter": true
+          },
+          {
+            "text": "ES",
+            "start": 25.24,
+            "end": 25.64,
+            "spaceAfter": false
+          },
+          {
+            "text": "TRE",
+            "start": 25.92,
+            "end": 26.32,
+            "spaceAfter": false
+          },
+          {
+            "text": "LI",
+            "start": 26.55,
+            "end": 26.84,
+            "spaceAfter": false
+          },
+          {
+            "text": "NHA",
+            "start": 27.12,
+            "end": 27.46,
+            "spaceAfter": false
+          }
+        ],
+        [
+          {
+            "text": "QUE",
+            "start": 27.88,
+            "end": 28.37,
+            "spaceAfter": false
+          },
+          {
+            "text": "RO",
+            "start": 28.62,
+            "end": 29,
+            "spaceAfter": true
+          },
+          {
+            "text": "VER",
+            "start": 29.32,
+            "end": 29.65,
+            "spaceAfter": true
+          },
+          {
+            "text": "VO",
+            "start": 30.02,
+            "end": 30.36,
+            "spaceAfter": false
+          },
+          {
+            "text": "CÊ",
+            "start": 30.68,
+            "end": 31.02,
+            "spaceAfter": true
+          },
+          {
+            "text": "BRI",
+            "start": 31.37,
+            "end": 31.8,
+            "spaceAfter": false
+          },
+          {
+            "text": "LHAR",
+            "start": 32.12,
+            "end": 32.49,
+            "spaceAfter": false
+          }
+        ]
+      ]
+    },
+    {
+      "lines": [
+        [
+          {
+            "text": "BRI",
+            "start": 33.52,
+            "end": 33.93,
+            "spaceAfter": false
+          },
+          {
+            "text": "LHA",
+            "start": 34.23,
+            "end": 34.61,
+            "spaceAfter": true
+          },
+          {
+            "text": "BRI",
+            "start": 34.9,
+            "end": 35.31,
+            "spaceAfter": false
+          },
+          {
+            "text": "LHA",
+            "start": 35.57,
+            "end": 35.96,
+            "spaceAfter": true
+          },
+          {
+            "text": "ES",
+            "start": 36.16,
+            "end": 36.57,
+            "spaceAfter": false
+          },
+          {
+            "text": "TRE",
+            "start": 36.79,
+            "end": 37.18,
+            "spaceAfter": false
+          },
+          {
+            "text": "LI",
+            "start": 37.45,
+            "end": 37.82,
+            "spaceAfter": false
+          },
+          {
+            "text": "NHA",
+            "start": 38.04,
+            "end": 38.31,
+            "spaceAfter": false
+          }
+        ],
+        [
+          {
+            "text": "QUE",
+            "start": 39.02,
+            "end": 39.45,
+            "spaceAfter": false
+          },
+          {
+            "text": "RO",
+            "start": 39.55,
+            "end": 40.04,
+            "spaceAfter": true
+          },
+          {
+            "text": "VER",
+            "start": 40.23,
+            "end": 40.65,
+            "spaceAfter": true
+          },
+          {
+            "text": "VO",
+            "start": 40.8,
+            "end": 41.22,
+            "spaceAfter": false
+          },
+          {
+            "text": "CÊ",
+            "start": 41.36,
+            "end": 41.75,
+            "spaceAfter": true
+          },
+          {
+            "text": "BRI",
+            "start": 41.84,
+            "end": 42.32,
+            "spaceAfter": false
+          },
+          {
+            "text": "LHAR",
+            "start": 42.4,
+            "end": 42.96,
+            "spaceAfter": false
+          }
+        ]
+      ]
+    },
+    {
+      "lines": [
+        [
+          {
+            "text": "BRI",
+            "start": 44.54,
+            "end": 45,
+            "spaceAfter": false
+          },
+          {
+            "text": "LHA",
+            "start": 45.24,
+            "end": 45.55,
+            "spaceAfter": true
+          },
+          {
+            "text": "BRI",
+            "start": 45.86,
+            "end": 46.3,
+            "spaceAfter": false
+          },
+          {
+            "text": "LHA",
+            "start": 46.59,
+            "end": 46.94,
+            "spaceAfter": true
+          },
+          {
+            "text": "LÁ",
+            "start": 47.18,
+            "end": 47.54,
+            "spaceAfter": true
+          },
+          {
+            "text": "NO",
+            "start": 47.94,
+            "end": 48.28,
+            "spaceAfter": true
+          },
+          {
+            "text": "CÉU",
+            "start": 48.56,
+            "end": 48.96,
+            "spaceAfter": false
+          }
+        ],
+        [
+          {
+            "text": "BRI",
+            "start": 50.03,
+            "end": 50.4,
+            "spaceAfter": false
+          },
+          {
+            "text": "LHA",
+            "start": 50.65,
+            "end": 51.08,
+            "spaceAfter": true
+          },
+          {
+            "text": "BRI",
+            "start": 51.37,
+            "end": 51.79,
+            "spaceAfter": false
+          },
+          {
+            "text": "LHA",
+            "start": 52.05,
+            "end": 52.45,
+            "spaceAfter": true
+          },
+          {
+            "text": "LÁ",
+            "start": 52.79,
+            "end": 53.2,
+            "spaceAfter": true
+          },
+          {
+            "text": "NO",
+            "start": 53.45,
+            "end": 53.88,
+            "spaceAfter": true
+          },
+          {
+            "text": "MAR",
+            "start": 54.2,
+            "end": 54.68,
+            "spaceAfter": false
+          }
+        ]
+      ]
+    },
+    {
+      "lines": [
+        [
+          {
+            "text": "BRI",
+            "start": 55.54,
+            "end": 56.07,
+            "spaceAfter": false
+          },
+          {
+            "text": "LHA",
+            "start": 56.24,
+            "end": 56.75,
+            "spaceAfter": true
+          },
+          {
+            "text": "BRI",
+            "start": 56.95,
+            "end": 57.47,
+            "spaceAfter": false
+          },
+          {
+            "text": "LHA",
+            "start": 57.64,
+            "end": 58.13,
+            "spaceAfter": true
+          },
+          {
+            "text": "ES",
+            "start": 58.34,
+            "end": 58.82,
+            "spaceAfter": false
+          },
+          {
+            "text": "TRE",
+            "start": 59.01,
+            "end": 59.49,
+            "spaceAfter": false
+          },
+          {
+            "text": "LI",
+            "start": 59.64,
+            "end": 60.08,
+            "spaceAfter": false
+          },
+          {
+            "text": "NHA",
+            "start": 60.17,
+            "end": 60.42,
+            "spaceAfter": false
+          }
+        ],
+        [
+          {
+            "text": "QUE",
+            "start": 61.09,
+            "end": 61.55,
+            "spaceAfter": false
+          },
+          {
+            "text": "RO",
+            "start": 61.7,
+            "end": 62.22,
+            "spaceAfter": true
+          },
+          {
+            "text": "VER",
+            "start": 62.41,
+            "end": 62.96,
+            "spaceAfter": true
+          },
+          {
+            "text": "VO",
+            "start": 63.09,
+            "end": 63.57,
+            "spaceAfter": false
+          },
+          {
+            "text": "CÊ",
+            "start": 63.7,
+            "end": 64.2,
+            "spaceAfter": true
+          },
+          {
+            "text": "BRI",
+            "start": 64.37,
+            "end": 64.85,
+            "spaceAfter": false
+          },
+          {
+            "text": "LHAR",
+            "start": 65.21,
+            "end": 65.68,
+            "spaceAfter": false
+          }
+        ]
+      ]
+    }
+  ]
+}
